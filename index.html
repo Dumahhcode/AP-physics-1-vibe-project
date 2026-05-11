@@ -3,16 +3,823 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AP Physics 1 — Pendulum: Small Angle vs Nonlinear</title>
+    <title>Pendulum Motion with Air Resistance</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
+    <style>
+      :root {
+        --bg: #0f1419;
+        --bg-card: #1a2332;
+        --bg-elevated: #243044;
+        --text: #e8eef7;
+        --text-muted: #94a3b8;
+        --accent: #38bdf8;
+        --border: rgba(148, 163, 184, 0.2);
+        --radius: 14px;
+        --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        --font: "DM Sans", system-ui, sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, monospace;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font);
+        background:
+          radial-gradient(1200px 800px at 10% -10%, #1e3a5f 0%, transparent 55%),
+          radial-gradient(900px 600px at 100% 0%, #2d1f3d 0%, transparent 50%), var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 2.5rem;
+      }
+      h1 {
+        font-size: clamp(1.35rem, 3vw, 1.75rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.35rem;
+      }
+      .subtitle {
+        color: var(--text-muted);
+        font-size: 0.95rem;
+        margin: 0 0 1.5rem;
+      }
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.1rem 1.25rem;
+        box-shadow: var(--shadow);
+        margin-bottom: 1rem;
+      }
+      .card h2 {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0 0 0.85rem;
+      }
+      .grid-main {
+        display: grid;
+        gap: 1rem;
+      }
+      @media (min-width: 960px) {
+        .grid-main {
+          grid-template-columns: 1fr 320px;
+          align-items: start;
+        }
+      }
+      .controls-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .control-row label {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+      }
+      .control-row label strong {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .control-row input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+      .value-pill {
+        font-family: var(--mono);
+        font-size: 0.78rem;
+        color: var(--accent);
+      }
+      select {
+        width: 100%;
+        padding: 0.5rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        color: var(--text);
+        font-family: var(--font);
+      }
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.25rem;
+      }
+      button {
+        font-family: var(--font);
+        font-size: 0.875rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 10px;
+        padding: 0.55rem 1rem;
+        cursor: pointer;
+        transition: transform 0.08s ease, box-shadow 0.15s;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #0ea5e9, #6366f1);
+        color: white;
+        box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+      }
+      .btn-secondary {
+        background: var(--bg-elevated);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+        gap: 0.65rem;
+      }
+      .stat {
+        background: var(--bg-elevated);
+        border-radius: 10px;
+        padding: 0.5rem 0.65rem;
+        border: 1px solid var(--border);
+      }
+      .stat .k {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+      }
+      .stat .v {
+        font-family: var(--mono);
+        font-size: 0.85rem;
+        margin-top: 0.15rem;
+      }
+      .stat.type-ideal .v {
+        color: #7dd3fc;
+      }
+      .stat.type-drag .v {
+        color: #fdba74;
+      }
+      .stat.type-meta .v {
+        color: #a5b4fc;
+      }
+      .canvas-wrap {
+        position: relative;
+        border-radius: 12px;
+        overflow: hidden;
+        background: linear-gradient(180deg, #0c1220 0%, #131c2e 100%);
+        border: 1px solid var(--border);
+      }
+      .canvas-wrap canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: 0.5rem;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+      .swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+      }
+      .swatch.ideal {
+        background: #38bdf8;
+      }
+      .swatch.drag {
+        background: #fb923c;
+      }
+      .graph-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin: 0 0 0.35rem;
+        color: var(--text-muted);
+      }
+      .prose {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+      }
+      .prose h3 {
+        color: var(--text);
+        font-size: 0.95rem;
+        margin: 1rem 0 0.4rem;
+      }
+      .prose p {
+        margin: 0 0 0.65rem;
+      }
+      .prose ul {
+        margin: 0 0 0.65rem;
+        padding-left: 1.25rem;
+      }
+      .claim {
+        border-left: 4px solid var(--accent);
+        padding-left: 1rem;
+        margin: 0;
+        font-size: 1rem;
+        color: var(--text);
+        font-weight: 500;
+      }
+      footer.note {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: 1rem;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div class="wrap">
+      <header>
+        <h1>Pendulum Motion with Air Resistance</h1>
+        <p class="subtitle">
+          Interactive simulation: compare an ideal pendulum with no fluid drag to a realistic pendulum moving through a fluid (&frac12;&rho;&nbsp;C<sub>d</sub>&nbsp;A&nbsp;v<sup>2</sup> model).
+          Open this file directly in any modern browser — no installation required.
+        </p>
+      </header>
+
+      <div class="grid-main">
+        <div>
+          <div class="card">
+            <h2>Simulation</h2>
+            <div class="canvas-wrap">
+              <canvas id="canvasPend" aria-label="Pendulum animation"></canvas>
+            </div>
+            <div class="legend">
+              <span><i class="swatch ideal"></i> Ideal (no drag)</span>
+              <span><i class="swatch drag"></i> With drag</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Graphs</h2>
+            <p class="graph-title">&theta; vs time (rad)</p>
+            <div class="canvas-wrap"><canvas id="canvasAngle" aria-label="Angle versus time"></canvas></div>
+            <p class="graph-title" style="margin-top: 0.75rem">Total mechanical energy vs time (J)</p>
+            <div class="canvas-wrap"><canvas id="canvasEnergy" aria-label="Energy versus time"></canvas></div>
+          </div>
+
+          <div class="card prose">
+            <h2>Physics explanation</h2>
+            <h3>Ideal AP Physics 1 model</h3>
+            <p>
+              Many pendulum problems ignore air resistance, so mechanical energy can stay about constant as kinetic and gravitational potential energy trade back and forth.
+            </p>
+            <h3>Drag model here</h3>
+            <p>The drag pendulum includes fluid resistance using <strong>F<sub>drag</sub> = &frac12; &rho; C<sub>d</sub> A v<sup>2</sup></strong>, opposing motion and removing mechanical energy from the swinging system.</p>
+            <p>Drag tends to increase when fluid density &rho;, cross-section A, speed v, or C<sub>d</sub> are larger.</p>
+            <p>That’s why swinging in dense water slows down much faster than in air. A larger frontal area pushes more fluid aside. Mars has a thinner atmosphere than Earth (lower &rho), so drag is weaker. The ideal pendulum stays close to fixed total energy only in the simulator’s idealized branch; numerical steps add tiny wobble.</p>
+          </div>
+
+          <div class="card prose">
+            <h2>Project claim</h2>
+            <p class="claim">
+              Air resistance causes a pendulum to lose mechanical energy, and the effect becomes stronger when fluid density, surface area, or speed increases.
+            </p>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card">
+            <h2>Controls</h2>
+            <div class="controls-grid">
+              <div class="control-row">
+                <label><span>Length <strong>L</strong></span><span id="pillLength" class="value-pill">1.200 m</span></label>
+                <input id="inpLength" type="range" min="0.3" max="2.5" step="0.01" value="1.2" />
+              </div>
+              <div class="control-row">
+                <label><span>Mass <strong>m</strong></span><span id="pillMass" class="value-pill">1.00 kg</span></label>
+                <input id="inpMass" type="range" min="0.2" max="5" step="0.05" value="1" />
+              </div>
+              <div class="control-row">
+                <label><span>Initial angle <strong>&theta;<sub>0</sub></strong></span><span id="pillAngle" class="value-pill">30.0°</span></label>
+                <input id="inpAngle" type="range" min="2" max="88" step="1" value="30" />
+              </div>
+              <div class="control-row">
+                <label><span>Bob radius <strong>r</strong></span><span id="pillRadius" class="value-pill">0.045 m</span></label>
+                <input id="inpRadius" type="range" min="0.01" max="0.12" step="0.001" value="0.045" />
+              </div>
+              <div class="control-row">
+                <label><span>Drag coefficient <strong>C<sub>d</sub></strong></span><span id="pillCd" class="value-pill">0.47</span></label>
+                <input id="inpCd" type="range" min="0.05" max="1.5" step="0.01" value="0.47" />
+              </div>
+              <div class="control-row">
+                <label><span>Environment / fluid</span></label>
+                <select id="selEnv">
+                  <option value="earth">Earth air</option>
+                  <option value="mars">Mars atmosphere</option>
+                  <option value="water">Water</option>
+                  <option value="custom">Custom density</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label><span>Fluid density <strong>&rho;</strong></span><span id="pillRho" class="value-pill">1.225 kg/m³</span></label>
+                <input id="inpRho" type="range" min="0" max="1100" step="0.5" value="1.225" />
+              </div>
+              <div class="control-row">
+                <label><span>Gravity <strong>g</strong></span><span id="pillGravity" class="value-pill">9.81 m/s²</span></label>
+                <input id="inpGravity" type="range" min="1.62" max="15" step="0.01" value="9.81" />
+              </div>
+              <div class="btn-row">
+                <button type="button" id="btnToggle" class="btn-primary">Pause</button>
+                <button type="button" id="btnReset" class="btn-secondary">Reset</button>
+              </div>
+              <p class="note" style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted);">
+                <strong>Reset</strong> restarts both pendulums from the same initial angle. Change sliders freely; press Reset to apply fresh initial conditions after editing length, angle, mass, etc.
+              </p>
+            </div>
+          </div>
+
+          <div class="card prose" style="font-size: 0.82rem">
+            <h2 style="margin-top: 0">Live values</h2>
+            <p style="margin: 0 0 0.6rem; color: var(--text-muted)">
+              <span id="lineEnvMeta"></span>
+            </p>
+            <h3 style="font-size: 0.82rem">Ideal</h3>
+            <div class="stats-grid">
+              <div class="stat type-ideal"><div class="k">&theta;</div><div id="idealTheta" class="v">—</div></div>
+              <div class="stat type-ideal"><div class="k">&omega;</div><div id="idealOmega" class="v">—</div></div>
+              <div class="stat type-ideal"><div class="k">Total E</div><div id="idealE" class="v">—</div></div>
+            </div>
+            <h3 style="font-size: 0.82rem; margin-top: 0.85rem">With drag</h3>
+            <div class="stats-grid">
+              <div class="stat type-drag"><div class="k">&theta;</div><div id="dragTheta" class="v">—</div></div>
+              <div class="stat type-drag"><div class="k">&omega;</div><div id="dragOmega" class="v">—</div></div>
+              <div class="stat type-drag"><div class="k">Total E</div><div id="dragE" class="v">—</div></div>
+              <div class="stat type-drag"><div class="k">Energy lost</div><div id="dragLoss" class="v">—</div></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="note">
+        Single-file demo: canvas graphs (no Chart.js). History capped at 500 points; graph samples ~15/s. Physics: Euler–Cromer; ideal &alpha; = &minus;(g/L)sin&theta;; drag adds term &minus;sign(&omega;)·(&frac12;&rho;C<sub>d</sub>A&omega;²)/m when using point-mass&nbsp;I = mL<sup>2</sup>.
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const DT = 0.0005;
+        const MAX_CATCH_UP_S = 0.12;
+        const SCALE_PX = 122;
+        const MAX_HISTORY_POINTS = 500;
+        const GRAPH_SAMPLE_INTERVAL_S = 1 / 15;
+        const UI_UPDATE_INTERVAL_MS = 100;
+
+        const ENV = {
+          earth: { label: "Earth air", rho: 1.225 },
+          mars: { label: "Mars atmosphere", rho: 0.02 },
+          water: { label: "Water", rho: 997 },
+          custom: { label: "Custom", rho: null },
+        };
+
+        /** Cross-section assumed circular: A = pi r² */
+        function areaFromRadius(r) {
+          return Math.PI * r * r;
+        }
+
+        function totalMechanicalEnergy(m, g, L, theta, omega) {
+          const v = L * omega;
+          const h = L * (1 - Math.cos(theta));
+          return 0.5 * m * v * v + m * g * h;
+        }
+
+        function wrapAnglePi(theta) {
+          const tp = 2 * Math.PI;
+          let t = theta % tp;
+          if (t > Math.PI) t -= tp;
+          if (t <= -Math.PI) t += tp;
+          return t;
+        }
+
+        function idealAccel(theta, L, g) {
+          return -(g / L) * Math.sin(theta);
+        }
+
+        function dragAccelOmega(omega, m, rho, Cd, A) {
+          const sgn = Math.sign(omega);
+          if (sgn === 0) return 0;
+          var mag = (0.5 * rho * Cd * A * omega * omega) / m;
+          return -sgn * mag;
+        }
+
+        function stepEulerCromer(s, L, g, m, rho, Cd, A, dt) {
+          var ai = idealAccel(s.thetaIdeal, L, g);
+          var wi = s.omegaIdeal + ai * dt;
+          var ti = s.thetaIdeal + wi * dt;
+
+          var ad = idealAccel(s.thetaDrag, L, g) + dragAccelOmega(s.omegaDrag, m, rho, Cd, A);
+          var wd = s.omegaDrag + ad * dt;
+          var td = s.thetaDrag + wd * dt;
+
+          s.thetaIdeal = ti;
+          s.omegaIdeal = wi;
+          s.thetaDrag = td;
+          s.omegaDrag = wd;
+          s.t += dt;
+        }
+
+        function fmt(n, d) {
+          if (typeof n !== "number" || !isFinite(n)) return "—";
+          return n.toFixed(d);
+        }
+
+        function fmtSci(n, d) {
+          if (typeof n !== "number" || !isFinite(n)) return "—";
+          if (Math.abs(n) >= 1000 || (Math.abs(n) < 0.01 && n !== 0)) return n.toExponential(d || 2);
+          return (n.toFixed(d != null ? d : 2));
+        }
+
+        // --- DOM
+        var elLength = document.getElementById("inpLength");
+        var elMass = document.getElementById("inpMass");
+        var elAngle = document.getElementById("inpAngle");
+        var elRadius = document.getElementById("inpRadius");
+        var elCd = document.getElementById("inpCd");
+        var elRho = document.getElementById("inpRho");
+        var elGravity = document.getElementById("inpGravity");
+        var selEnv = document.getElementById("selEnv");
+
+        function readControls() {
+          return {
+            L: Number(elLength.value),
+            mass: Number(elMass.value),
+            angleDeg: Number(elAngle.value),
+            r: Number(elRadius.value),
+            Cd: Number(elCd.value),
+            rho: Number(elRho.value),
+            g: Number(elGravity.value),
+            envKey: selEnv.value,
+          };
+        }
+
+        function syncPills() {
+        var c = readControls();
+        document.getElementById("pillLength").textContent = fmt(c.L, 3) + " m";
+        document.getElementById("pillMass").textContent = fmt(c.mass, 2) + " kg";
+        document.getElementById("pillAngle").textContent = fmt(c.angleDeg, 1) + "°";
+        document.getElementById("pillRadius").textContent = fmt(c.r, 3) + " m";
+        document.getElementById("pillCd").textContent = fmt(c.Cd, 2);
+        document.getElementById("pillRho").textContent = fmt(c.rho, 3) + " kg/m³";
+        document.getElementById("pillGravity").textContent = fmt(c.g, 2) + " m/s²";
+      }
+
+      var sim = {
+        t: 0,
+        thetaIdeal: 0,
+        omegaIdeal: 0,
+        thetaDrag: 0,
+        omegaDrag: 0,
+      };
+      var initialDragEnergy = 0;
+      var paused = false;
+
+      var history = {
+        times: [],
+        angIdeal: [],
+        angDrag: [],
+        eIdeal: [],
+        eDrag: [],
+      };
+
+      var lastFrameMs = null;
+      var lastGraphSampleT = 0;
+      var lastUiMs = 0;
+      var graphDirty = true;
+      var rafId = null;
+
+      var canvasPend = document.getElementById("canvasPend");
+      var canvasAngle = document.getElementById("canvasAngle");
+      var canvasEnergy = document.getElementById("canvasEnergy");
+
+      function resetSimulation() {
+        var c = readControls();
+        var th0 = (c.angleDeg * Math.PI) / 180;
+        sim.t = 0;
+        sim.thetaIdeal = th0;
+        sim.omegaIdeal = 0;
+        sim.thetaDrag = th0;
+        sim.omegaDrag = 0;
+        history.times = [];
+        history.angIdeal = [];
+        history.angDrag = [];
+        history.eIdeal = [];
+        history.eDrag = [];
+        lastFrameMs = null;
+        lastGraphSampleT = 0;
+        lastUiMs = 0;
+        graphDirty = true;
+        initialDragEnergy = Math.max(totalMechanicalEnergy(c.mass, c.g, c.L, th0, 0), 1e-9);
+        updateLiveUI(true);
+      }
+
+      function applyEnvPreset() {
+        var key = selEnv.value;
+        if (key !== "custom" && ENV[key] && ENV[key].rho != null) {
+          elRho.value = String(ENV[key].rho);
+        }
+        syncPills();
+      }
+
+        function drawPendulum() {
+        var ctx = canvasPend.getContext("2d");
+        var w = canvasPend.offsetWidth;
+        var h = canvasPend.offsetHeight;
+        var cx = w / 2;
+        var pivotY = h * 0.12;
+        var c = readControls();
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(148,163,184,0.06)";
+        for (var gx = 0; gx < w; gx += 28) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, h);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(226,232,240,0.9)";
+        ctx.font = "13px DM Sans, sans-serif";
+        ctx.fillText(paused ? "Paused" : "Running", 12, 22);
+        ctx.strokeStyle = "rgba(148,163,184,0.5)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - 36, pivotY);
+        ctx.lineTo(cx + 36, pivotY);
+        ctx.stroke();
+
+        function arm(theta, color, dash) {
+          var xb = cx + c.L * SCALE_PX * Math.sin(theta);
+          var yb = pivotY + c.L * SCALE_PX * Math.cos(theta);
+          ctx.save();
+          ctx.setLineDash(dash);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, pivotY);
+          ctx.lineTo(xb, yb);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(xb, yb, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(15,23,42,0.35)";
+          ctx.beginPath();
+          ctx.arc(xb - 3, yb - 3, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        arm(sim.thetaIdeal, "#38bdf8", [6, 5]);
+        arm(sim.thetaDrag, "#fb923c", []);
+        }
+
+        function drawChart(canvas, seriesList, colors) {
+        var ctx = canvas.getContext("2d");
+        var w = canvas.offsetWidth;
+        var h = canvas.offsetHeight;
+        ctx.clearRect(0, 0, w, h);
+        var pad = { l: 44, r: 8, t: 10, b: 22 };
+        var innerW = w - pad.l - pad.r;
+        var innerH = h - pad.t - pad.b;
+        ctx.fillStyle = "rgba(15,23,42,0.5)";
+        ctx.fillRect(pad.l, pad.t, innerW, innerH);
+
+        var hasData = false;
+        for (var si = 0; si < seriesList.length; si++) {
+          if (seriesList[si].length >= 2) {
+            hasData = true;
+            break;
+          }
+        }
+        if (!hasData) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "12px DM Sans, sans-serif";
+          ctx.fillText("Collecting data...", pad.l + 10, pad.t + innerH / 2);
+          return;
+        }
+
+        var tMin = Infinity;
+        var tMax = -Infinity;
+        for (var i = 0; i < seriesList[0].length; i++) {
+          var t = history.times[i];
+          tMin = Math.min(tMin, t);
+          tMax = Math.max(tMax, t);
+        }
+        if (tMax <= tMin) tMax = tMin + 1;
+
+        var yMin = Infinity;
+        var yMax = -Infinity;
+        for (var s = 0; s < seriesList.length; s++) {
+          for (var j = 0; j < seriesList[s].length; j++) {
+            var v = seriesList[s][j];
+            yMin = Math.min(yMin, v);
+            yMax = Math.max(yMax, v);
+          }
+        }
+        if (yMin === yMax) {
+          yMin -= 1;
+          yMax += 1;
+        }
+        var py = (yMax - yMin) * 0.08 || 0.1;
+        yMin -= py;
+        yMax += py;
+
+        function xScale(t) {
+          return pad.l + ((t - tMin) / (tMax - tMin)) * innerW;
+        }
+        function yScale(vv) {
+          return pad.t + innerH - ((vv - yMin) / (yMax - yMin)) * innerH;
+        }
+
+        if (yMin < 0 && yMax > 0) {
+          ctx.strokeStyle = "rgba(148,163,184,0.25)";
+          ctx.lineWidth = 1;
+          var y0 = yScale(0);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y0);
+          ctx.lineTo(pad.l + innerW, y0);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "rgba(148,163,184,0.15)";
+        ctx.strokeRect(pad.l, pad.t, innerW, innerH);
+
+        for (var s2 = 0; s2 < seriesList.length; s2++) {
+          var pts = seriesList[s2];
+          ctx.strokeStyle = colors[s2 % colors.length];
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (var k = 0; k < pts.length; k++) {
+            var px = xScale(history.times[k]);
+            var py2 = yScale(pts[k]);
+            if (k === 0) ctx.moveTo(px, py2);
+            else ctx.lineTo(px, py2);
+          }
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "10px JetBrains Mono, monospace";
+        ctx.fillText(fmt(tMin, 2) + " s", pad.l, h - 6);
+        var tw = ctx.measureText(fmt(tMax, 2) + " s").width;
+        ctx.fillText(fmt(tMax, 2) + " s", pad.l + innerW - tw, h - 6);
+      }
+
+      function updateLiveUI(force) {
+        var now = performance.now();
+        if (!force && now - lastUiMs < UI_UPDATE_INTERVAL_MS) return;
+        lastUiMs = now;
+
+        var c = readControls();
+        var A = areaFromRadius(c.r);
+        var eI = totalMechanicalEnergy(c.mass, c.g, c.L, sim.thetaIdeal, sim.omegaIdeal);
+        var eD = totalMechanicalEnergy(c.mass, c.g, c.L, sim.thetaDrag, sim.omegaDrag);
+        var lossPct = Math.max(0, ((initialDragEnergy - eD) / initialDragEnergy) * 100);
+
+        var envLabel = ENV[c.envKey] ? ENV[c.envKey].label : "Custom";
+        document.getElementById("lineEnvMeta").innerHTML =
+          "Environment: <strong style=\"color:#a5b4fc\">" +
+          envLabel +
+          "</strong> · &rho; = <strong style=\"color:#a5b4fc\">" +
+          fmt(c.rho, 3) +
+          "</strong> kg/m³ · A = <strong style=\"color:#a5b4fc\">" +
+          fmtSci(A, 4) +
+          "</strong> m²";
+
+        document.getElementById("idealTheta").textContent = fmt(wrapAnglePi(sim.thetaIdeal), 4) + " rad";
+        document.getElementById("idealOmega").textContent = fmt(sim.omegaIdeal, 4) + " rad/s";
+        document.getElementById("idealE").textContent = fmtSci(eI) + " J";
+        document.getElementById("dragTheta").textContent = fmt(wrapAnglePi(sim.thetaDrag), 4) + " rad";
+        document.getElementById("dragOmega").textContent = fmt(sim.omegaDrag, 4) + " rad/s";
+        document.getElementById("dragE").textContent = fmtSci(eD) + " J";
+        document.getElementById("dragLoss").textContent = fmt(lossPct, 2) + " %";
+      }
+
+      function sizeCanvas(el, cssW, cssH) {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        el.width = Math.floor(cssW * dpr);
+        el.height = Math.floor(cssH * dpr);
+        el.style.width = cssW + "px";
+        el.style.height = cssH + "px";
+        el.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+        graphDirty = true;
+      }
+
+      function layoutCanvases() {
+        var w = canvasPend.parentElement.clientWidth;
+        sizeCanvas(canvasPend, w, Math.min(360, Math.max(260, w * 0.55)));
+        sizeCanvas(canvasAngle, w, 180);
+        sizeCanvas(canvasEnergy, w, 180);
+      }
+
+      function frame(nowMs) {
+        var c = readControls();
+        if (lastFrameMs == null) lastFrameMs = nowMs;
+        var dtReal = (nowMs - lastFrameMs) / 1000;
+        lastFrameMs = nowMs;
+        if (dtReal > MAX_CATCH_UP_S) dtReal = MAX_CATCH_UP_S;
+
+        var A = areaFromRadius(c.r);
+
+        if (!paused) {
+          var remaining = dtReal;
+          while (remaining > 0) {
+            var h = Math.min(DT, remaining);
+            stepEulerCromer(sim, c.L, c.g, c.mass, c.rho, c.Cd, A, h);
+            remaining -= h;
+
+            if (sim.t - lastGraphSampleT >= GRAPH_SAMPLE_INTERVAL_S) {
+              lastGraphSampleT = sim.t;
+              history.times.push(sim.t);
+              history.angIdeal.push(sim.thetaIdeal);
+              history.angDrag.push(sim.thetaDrag);
+              history.eIdeal.push(totalMechanicalEnergy(c.mass, c.g, c.L, sim.thetaIdeal, sim.omegaIdeal));
+              history.eDrag.push(totalMechanicalEnergy(c.mass, c.g, c.L, sim.thetaDrag, sim.omegaDrag));
+              if (history.times.length > MAX_HISTORY_POINTS) {
+                var trim = history.times.length - MAX_HISTORY_POINTS;
+                history.times.splice(0, trim);
+                history.angIdeal.splice(0, trim);
+                history.angDrag.splice(0, trim);
+                history.eIdeal.splice(0, trim);
+                history.eDrag.splice(0, trim);
+              }
+              graphDirty = true;
+            }
+          }
+        }
+
+        drawPendulum();
+        updateLiveUI(false);
+
+        if (graphDirty && history.times.length >= 2) {
+          drawChart(canvasAngle, [history.angIdeal, history.angDrag], ["#38bdf8", "#fb923c"]);
+          drawChart(canvasEnergy, [history.eIdeal, history.eDrag], ["#7dd3fc", "#fdba74"]);
+          graphDirty = false;
+        } else if (graphDirty && history.times.length < 2) {
+          drawChart(canvasAngle, [[], []], ["#38bdf8", "#fb923c"]);
+          drawChart(canvasEnergy, [[], []], ["#7dd3fc", "#fdba74"]);
+        }
+
+        rafId = requestAnimationFrame(frame);
+      }
+
+      document.getElementById("btnToggle").addEventListener("click", function () {
+        paused = !paused;
+        document.getElementById("btnToggle").textContent = paused ? "Play" : "Pause";
+      });
+
+      document.getElementById("btnReset").addEventListener("click", resetSimulation);
+
+      selEnv.addEventListener("change", function () {
+        applyEnvPreset();
+      });
+
+      elRho.addEventListener("input", function () {
+        selEnv.value = "custom";
+        syncPills();
+      });
+
+      [elLength, elMass, elAngle, elRadius, elCd, elGravity].forEach(function (el) {
+        el.addEventListener("input", syncPills);
+      });
+
+      new ResizeObserver(layoutCanvases).observe(canvasPend.parentElement);
+
+      syncPills();
+      applyEnvPreset();
+      resetSimulation();
+      layoutCanvases();
+      rafId = requestAnimationFrame(frame);
+
+      window.addEventListener("beforeunload", function () {
+        if (rafId != null) cancelAnimationFrame(rafId);
+      });
+    })();
+    </script>
   </body>
 </html>
